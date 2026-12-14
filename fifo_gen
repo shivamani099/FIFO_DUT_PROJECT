@@ -1,0 +1,21 @@
+class fifo_generator;
+  mailbox #(fifo_txn) gen2drv; 
+  int unsigned        num_txns; 
+  event               done; 
+  function new(mailbox #(fifo_txn) gen2drv, int unsigned num_txns);
+    this.gen2drv  = gen2drv; 
+    this.num_txns = num_txns; 
+  endfunction 
+  task run(); 
+    fifo_txn tr; 
+    repeat (num_txns) begin 
+      tr = new(); 
+      if (! tr.randomize()) $fatal(1, "randomize failed"); gen2drv.put(tr);
+    end 
+// Final idle item so the bus is left quiet after the test 
+    tr = new(); 
+    tr.op = NOP; 
+    tr.data = '0; 
+    gen2drv.put(tr); -> done; 
+  endtask 
+endclass
